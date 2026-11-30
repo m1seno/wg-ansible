@@ -1,0 +1,26 @@
+- apt:
+    name:
+        - wireguard
+        - wireguard-tools
+    state: present
+    update_cache: true
+
+- file:
+    path: /etc/wireguard
+    state: director
+    owner: root
+    group: root
+    mode: "0700"
+
+- copy:
+    dest: /etc/sysctl.d/99-wireguard.conf
+    content: "net.ipv4.ip_forward = 1\n"
+    owner: root
+    group: root
+    mode: "0600"
+  notify: Apply sysctl settings
+
+- service:
+    name: wg-quick@wg0
+    state: started
+    enabled: true

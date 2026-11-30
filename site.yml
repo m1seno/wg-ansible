@@ -1,0 +1,5 @@
+- name: Configure Wireguard VPN server
+  hosts: vpn_server
+  become: true
+  roles:
+    - wireguard_server

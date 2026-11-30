@@ -7,7 +7,7 @@
 
 - file:
     path: /etc/wireguard
-    state: director
+    state: directory
     owner: root
     group: root
     mode: "0700"
@@ -20,7 +20,3 @@
     mode: "0600"
   notify: Apply sysctl settings
 
-- service:
-    name: wg-quick@wg0
-    state: started
-    enabled: true

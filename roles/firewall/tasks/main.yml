@@ -1,0 +1,12 @@
+- ufw:
+    rule: allow
+    port: "51820"
+    proto: udp
+
+- ufw:
+    rule: allow
+    route: true
+    interface_in: wg0
+    interface_out: wg0
+    from_ip: 10.77.0.2
+    to_ip: 192.168.1.100

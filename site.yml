@@ -9,5 +9,6 @@
 - name: Configure WireGuard client
   hosts: vpn_client
   become: true
+  roles:
     - wireguard_client
     - wireguard_keys

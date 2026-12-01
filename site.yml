@@ -1,11 +1,13 @@
-- name: Configure Wireguard VPN server
+- name: Configure WireGuard VPN server
   hosts: vpn_server
   become: true
   roles:
     - wireguard_server
-    - firewall 
+    - firewall
+    - wireguard_keys
 
-- name: Configure Wireguard client
+- name: Configure WireGuard client
   hosts: vpn_client
   become: true
     - wireguard_client
+    - wireguard_keys

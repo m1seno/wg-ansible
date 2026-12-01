@@ -1,0 +1,19 @@
+- shell:
+    cmd: |
+        set -e
+        umask 077
+        tmp=$(mktemp /etc/wireguard/.private.key.XXXXXX)
+        trap 'rm -f "$tmp"' EXIT
+        wg genkey > "$tmp"
+        mv "$tmp" /etc/wireguard/private.key
+    creates: /etc/wireguard/private.key
+
+- shell:
+    cmd: |
+        set -e
+        umask 077
+        tmp=$(mktemp /etc/wireguard/.public.key.XXXXXX)
+        trap 'rm -f "$tmp"' EXIT
+        wg pubkey < /etc/wireguard/private.key > "$tmp"
+        mv "$tmp" /etc/wireguard/public.key
+    creates: /etc/wireguard/public.key

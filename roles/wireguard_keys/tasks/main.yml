@@ -17,3 +17,18 @@
         wg pubkey < /etc/wireguard/private.key > "$tmp"
         mv "$tmp" /etc/wireguard/public.key
     creates: /etc/wireguard/public.key
+
+- slurp:
+    src: /etc/wireguard/private.key
+  register: wg_private_key
+  no_log: true
+
+- slurp:
+    src: /etc/wireguard/public.key
+  register: wg_public_key
+  no_log: true
+
+- set_fact:
+    wireguard_private_key: "{{ wg_private_key.content | b64decode | trim }}"
+    wireguard_public_key: "{{ wg_public_key.content | b64decode | trim }}"
+  no_log: true

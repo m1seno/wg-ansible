@@ -3,3 +3,9 @@
   become: true
   roles:
     - wireguard_server
+    - firewall 
+
+- name: Configure Wireguard client
+  hosts: vpn_client
+  become: true
+    - wireguard_client

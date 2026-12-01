@@ -1,0 +1,10 @@
+- dnf:
+    name: wireguard-tools
+    state: present
+
+- file:
+    path: /etc/wireguard
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"

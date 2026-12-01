@@ -1,0 +1,7 @@
+- raw: show interface Wireguard0
+  register: keenetic_wireguard
+  changed_when: false
+  check_mode: false
+
+- debug:
+    var: keenetic_wireguard.stdout

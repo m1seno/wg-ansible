@@ -12,3 +12,10 @@
   roles:
     - wireguard_client
     - wireguard_keys
+
+- name: Configure Keenetic router
+  hosts: Keenetic
+  gather_facts: false
+  become: false
+  roles:
+    - wireguard_keenetic

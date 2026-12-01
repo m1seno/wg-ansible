@@ -1,7 +1,5 @@
-- raw: show interface Wireguard0
-  register: keenetic_wireguard
-  changed_when: false
-  check_mode: false
-
-- debug:
-    var: keenetic_wireguard.stdout
+- import_tasks: interface.yml
+#- import_tasks: keys.yml
+#- import_tasks: firewall.yml
+#- import_tasks: peer.yml
+#- import_tasks: verify.yml

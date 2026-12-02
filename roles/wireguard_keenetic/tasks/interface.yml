@@ -1,29 +1,10 @@
-- name: Read Keenetic interfaces
-  raw: show interface
-  register: keenetic_interfaces
-  changed_when: false
-  check_mode: false
-
-- name: Extract interface names
-  set_fact:
-    keenetic_interface_names: "{{ keenetic_interfaces.stdout | regex_findall(interface_pattern) }}"
-  vars:
-    interface_pattern: '(?m)^[ \t]*id:[ \t]+(\S+)[ \t]*\r?$'
-
-- name: Verify interface list
-  assert:
-    that:
-      - keenetic_interface_names | length > 0
-    fail_msg: "Unable to identify Keenetic interfaces"
-
 - name: Create WireGuard interface
   raw: "interface {{ keenetic_wg_interface }}"
-  when: keenetic_wg_interface not in keenetic_interface_names
+  register: keenetic_interface_result
+  changed_when: "'interface created.' in keenetic_interface_result.stdout"
   notify: Save Keenetic configuration
 
 - name: Read WireGuard interface
   raw: "show interface {{ keenetic_wg_interface }}"
   register: keenetic_wireguard
   changed_when: false
-  check_mode: false
-  when: not ansible_check_mode or keenetic_wg_interface in keenetic_interface_names

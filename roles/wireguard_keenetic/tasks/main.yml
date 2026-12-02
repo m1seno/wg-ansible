@@ -1,6 +1,8 @@
-- import_tasks: interface.yml
-- import_tasks: keys.yml
-  when: not ansible_check_mode or keenetic_wg_interface in keenetic_interface_names
-#- import_tasks: firewall.yml
-#- import_tasks: peer.yml
-#- import_tasks: verify.yml
+- block:
+    - import_tasks: interface.yml
+    - import_tasks: keys.yml
+    - import_tasks: config.yml
+    #- import_tasks: firewall.yml
+    #- import_tasks: peer.yml
+    #- import_tasks: verify.yml
+  when: not ansible_check_mode

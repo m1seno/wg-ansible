@@ -1,0 +1,32 @@
+- name: Read configuration before changes
+  raw: show running-config
+  register: keenetic_config_before
+  changed_when: false
+  check_mode: false
+  no_log: true
+
+- name: Configure WireGuard interface
+  raw: "interface {{ keenetic_wg_interface }} {{ item }}"
+  loop:
+    - "description {{ keenetic_wg_description }}"
+    - "ip address {{ keenetic_wg_address }} {{ keenetic_wg_netmask }}"
+    - "ip tcp adjust-mss {{ keenetic_wg_adjust_mss }}"
+  changed_when: false
+
+- name: Read configuration after changes
+  raw: show running-config
+  register: keenetic_config_after
+  changed_when: false
+  check_mode: false
+  no_log: true
+
+- name: Check if configuration changed
+  debug:
+    msg: "Keenetic configuration comparison completed"
+  changed_when: >
+    (keenetic_config_before.stdout_lines
+    | reject('match', keenetic_metadata_pattern) | list)
+    !=
+    (keenetic_config_after.stdout_lines
+    | reject('match', keenetic_metadata_pattern) | list)
+  notify: Save Keenetic configuration

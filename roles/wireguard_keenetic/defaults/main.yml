@@ -1,18 +1,19 @@
+#Interface variables
 keenetic_wg_interface: Wireguard0
 keenetic_wg_description: MM-Etahuolto
 keenetic_wg_address: 10.77.0.3
 keenetic_wg_netmask: 255.255.255.0
-keenetic_wg_mtu: 1324
 keenetic_wg_keepalive: 25
-
 keenetic_wg_endpoint: 85.9.223.13:51820
-
 keenetic_wg_allowed_ips:
   - 10.77.0.1
   - 10.77.0.2
-
 keenetic_acl_name: _WEBADMIN_Wireguard0
 
+#WG-key variables
+keenetic_public_key_pattern: '(?m)^[ \t]*wireguard:\s+public-key:\s+([A-Za-z0-9+/]{43}=)[ \t]*\r?$'
+
+#Firewall variables
 maintenance_ip: 10.77.0.2
 nvr_ip: 192.168.1.100
 nvr_port: 443

@@ -1,0 +1,16 @@
+- name: Extract WireGuard public key
+  set_fact:
+    keenetic_public_keys: "{{ keenetic_wireguard.stdout | regex_findall(keenetic_public_key_pattern) }}"
+
+- name: Verify WireGuard public key
+  assert:
+    that:
+      - keenetic_public_keys | length == 1
+    fail_msg: "Unable to identify Keenetic WireGuard public key"
+
+- name: Set variable value
+  set_fact:
+    wireguard_public_key: "{{ keenetic_public_keys | first }}"
+
+- debug:
+    var: wireguard_public_key

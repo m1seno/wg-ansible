@@ -1,0 +1,37 @@
+- name: Read configuration before activation
+  raw: show running-config
+  register: keenetic_activate_before
+  changed_when: false
+  no_log: true
+
+- name: Activate WireGuard interface
+  raw: "interface {{ keenetic_wg_interface }} up"
+  changed_when: false
+
+- name: Read configuration after activation
+  raw: show running-config
+  register: keenetic_activate_after
+  changed_when: false
+  no_log: true
+
+- name: Read WireGuard interface state
+  raw: "show interface {{ keenetic_wg_interface }}"
+  register: keenetic_interface_state
+  changed_when: false
+
+- name: Verify WireGuard interface state
+  assert:
+    that:
+      - keenetic_interface_state.stdout is search('(?m)^\s*state:\s+up\s*$')
+    fail_msg: "WireGuard interface is not enabled"
+
+- name: Compare activation configuration
+  debug:
+    msg: "WireGuard activation comparison completed"
+  changed_when: >
+    (keenetic_activate_before.stdout_lines
+    | reject('match', keenetic_metadata_pattern) | list)
+    !=
+    (keenetic_activate_after.stdout_lines
+    | reject('match', keenetic_metadata_pattern) | list)
+  notify: Save Keenetic configuration

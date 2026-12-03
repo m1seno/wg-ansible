@@ -2,3 +2,8 @@
   command:
     cmd: sysctl --system
   changed_when: false
+
+- name: Restart WireGuard
+  service:
+    name: "wg-quick@wg0"
+    state: restarted

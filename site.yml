@@ -19,3 +19,12 @@
   become: false
   roles:
     - wireguard_keenetic
+
+- name: Configure WireGuard server configuration
+  hosts: vpn_server
+  become: true
+  tasks:
+    - import_role:
+        name: wireguard_server
+        tasks_from: config.yml
+      when: not ansible_check_mode

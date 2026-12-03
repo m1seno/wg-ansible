@@ -1,12 +1,12 @@
 # WireGuard Remote Service Access – Ansible
 
-Ansiblella automatisoitu WireGuard-etähuoltoratkaisu kameravalvontajärjestelmien ja verkkotallentimien (NVR) etähallintaan.
+An Ansible-automated WireGuard VPN solution for the remote maintenance of video surveillance systems and network video recorders (NVRs).
 
-Projektin tavoitteena on mahdollistaa suojattu huoltoyhteys asiakaskohteeseen ilman asiakaskohteen julkista IP-osoitetta tai saapuvan liikenteen porttiohjauksia. Julkisella IP-osoitteella varustettu Debian VPS toimii WireGuard-yhteyksien keskuspisteenä (hub).
+The goal of this project is to provide secure remote maintenance access to a customer site without requiring a public IP address or inbound port forwarding at the customer site. A Debian VPS with a public IP address acts as the central hub for WireGuard connections.
 
-Projekti on toteutettu palvelinten hallinnan kurssin lopputyönä.
+This project was developed as the final project for a server administration course.
 
-## Arkkitehtuuri
+## Architecture
 
 ```text
 Fedora Client                 Debian VPS                 Keenetic Hero 5G
@@ -14,7 +14,7 @@ Fedora Client                 Debian VPS                 Keenetic Hero 5G
      |                            |                            |
      +------- WireGuard ----------+--------- WireGuard --------+
                                                                |
-                                                        Asiakkaan LAN
+                                                         Customer LAN
                                                         192.168.1.0/24
                                                                |
                                                              NVR
@@ -22,83 +22,83 @@ Fedora Client                 Debian VPS                 Keenetic Hero 5G
                                                          HTTPS / 443
 ```
 
-| Laite | Tehtävä | Käyttöjärjestelmä |
+| Device | Role | Operating system |
 | --- | --- | --- |
-| VPS | VPN-keskuspiste ja liikenteen reititys | Debian |
-| Client | Ansible-ohjauskone ja etähuoltokone | Fedora |
-| Keenetic | Asiakaskohteen VPN-reititin | KeeneticOS |
-| NVR | Etähuollettava verkkotallennin | Laitekohtainen |
+| VPS | VPN hub and traffic routing | Debian |
+| Client | Ansible control node and remote maintenance workstation | Fedora |
+| Keenetic | VPN router at the customer site | KeeneticOS |
+| NVR | Network video recorder to be maintained remotely | Device-specific |
 
-Fedora ja Keenetic muodostavat VPN-yhteydet VPS-palvelimeen. Tallentimen huoltoliikenne kulkee VPN-tunnelin kautta, mutta muu Fedoran verkkoliikenne käyttää normaalia internet-yhteyttä (split tunneling).
+Fedora and Keenetic establish VPN connections to the VPS. Maintenance traffic to the NVR is routed through the VPN tunnel, while other traffic from Fedora uses its regular internet connection (split tunneling).
 
-## Esivaatimukset
+## Prerequisites
 
-- Fedora-työasema, jossa käyttäjällä on sudo-oikeudet.
-- Debian VPS, jolla on julkinen IP-osoite, toimiva SSH-yhteys ja sudo-oikeuksilla varustettu käyttäjä. Projektissa VPS:n käyttäjällä on salasanaton sudo-oikeus.
-- Keenetic Hero 5G (KN-4110) tai yhteensopiva reititin. Toteutus on kehitetty KeeneticOS 5.01.C.10.0-0 -versiolla.
-- Keeneticin internet-yhteys ja SSH-palvelu on otettu käyttöön. WireGuard VPN -komponentti on asennettu reitittimeen etukäteen.
-- Fedora pystyy tavoittamaan Keeneticin hallintaosoitteen lähiverkossa käyttöönoton aikana.
-- NVR:n verkkoasetukset ja HTTPS-hallinta on määritetty etukäteen.
-- VPS:n mahdollinen palveluntarjoajan palomuuri sallii SSH-hallinnan ja UDP-portin 51820.
-- VPS:n UFW-palomuuri on asennettu ja käytössä. Varmista SSH-säännön olemassaolo ennen palomuurin käyttöönottoa.
+- A Fedora workstation with a user account that has sudo privileges.
+- A Debian VPS with a public IP address, working SSH access, and a user account with sudo privileges. This project uses passwordless sudo on the VPS.
+- A Keenetic Hero 5G (KN-4110) or compatible router. The implementation was developed using KeeneticOS 5.01.C.10.0-0.
+- A working internet connection and SSH access on the Keenetic router. The WireGuard VPN component must be installed beforehand.
+- Fedora must be able to reach the Keenetic management IP address over the local network during deployment.
+- The NVR's network settings and HTTPS management interface must be configured beforehand.
+- If the VPS provider uses an external firewall, it must allow SSH access and UDP port 51820.
+- UFW must be installed and enabled on the VPS. Make sure that SSH access is allowed before enabling the firewall.
 
-WireGuard-paketit asennetaan Debianille ja Fedoralle automaattisesti playbookilla. Keeneticin ohjelmistokomponenttien asennus ei kuulu automaatioon.
+The WireGuard packages are automatically installed on Debian and Fedora by the playbook. Installation of Keenetic software components is outside the scope of the automation.
 
-## 1. Ansible-ympäristön asentaminen
+## 1. Install the Ansible Environment
 
-Asenna Fedoralle Git, Ansible ja SSH-salasanatunnistautumisessa tarvittaessa käytettävä `sshpass`:
+Install Git, Ansible, and `sshpass` on Fedora. The latter is used when required for SSH password authentication:
 
 ```bash
 sudo dnf install git ansible sshpass
 ```
 
-Asenna UFW-moduulin sisältävä Ansible-kokoelma:
+Install the Ansible collection containing the UFW module:
 
 ```bash
 ansible-galaxy collection install community.general
 ```
 
-Tarkista asennus:
+Verify the installation:
 
 ```bash
 ansible --version
 ansible-galaxy collection list community.general
 ```
 
-## 2. Projektin lataaminen
+## 2. Clone the Repository
 
 ```bash
 git clone https://github.com/m1seno/wg-ansible.git
 cd wg-ansible
 ```
 
-Jos repositorio on yksityinen, käytä GitHubin tunnistautumista tai SSH-osoitetta:
+If the repository is private, authenticate with GitHub or use the SSH URL:
 
 ```bash
 git clone git@github.com:m1seno/wg-ansible.git
 ```
 
-## 3. Laitteiden valmistelu
+## 3. Prepare the Devices
 
 ### Debian VPS
 
-Varmista, että SSH-kirjautuminen toimii ja Ansible-käyttäjällä on tarvittavat sudo-oikeudet. Debianissa täytyy olla Python 3 Ansible-moduuleja varten sekä UFW-palomuuri.
+Make sure that SSH authentication works and that the Ansible user has the required sudo privileges. Python 3 is required for Ansible modules, and UFW is required for firewall management.
 
-Tarvittaessa asenna puuttuvat paketit VPS:llä:
+If necessary, install the missing packages on the VPS:
 
 ```bash
 sudo apt update
 sudo apt install python3 ufw
 ```
 
-Jos otat UFW:n käyttöön ensimmäistä kertaa, salli ensin SSH:n käyttämä portti. Esimerkki olettaa portin 22:
+If you are enabling UFW for the first time, allow the SSH port before enabling the firewall. This example assumes port 22:
 
 ```bash
 sudo ufw allow 22/tcp
 sudo ufw enable
 ```
 
-Testaa SSH Fedoralta (korvaa esimerkkiosoite oikealla VPS:n osoitteella):
+Test SSH access from Fedora (replace the example IP address with the actual public IP address of the VPS):
 
 ```bash
 ssh ansimi@203.0.113.10
@@ -106,12 +106,12 @@ ssh ansimi@203.0.113.10
 
 ### Keenetic
 
-1. Määritä admin-käyttäjän salasana ja toimiva internet-yhteys.
-2. Asenna SSH- ja WireGuard VPN -komponentit reitittimen käyttöliittymästä.
-3. Ota SSH-hallinta käyttöön lähiverkosta.
-4. Kytke Fedora ja NVR reitittimen lähiverkkoon käyttöönottoa varten.
+1. Set the administrator password and configure a working internet connection.
+2. Install the SSH and WireGuard VPN components through the router's web interface.
+3. Enable SSH management from the local network.
+4. Connect Fedora and the NVR to the router's local network for deployment.
 
-Testaa SSH-yhteys Fedoralta:
+Test SSH access from Fedora:
 
 ```bash
 ssh admin@192.168.1.1 'show interface Home'
@@ -119,20 +119,20 @@ ssh admin@192.168.1.1 'show interface Home'
 
 ### NVR
 
-Tässä toteutuksessa käytetään seuraavia verkkoasetuksia:
+The following network settings are used in this implementation:
 
-| Asetus | Arvo |
+| Setting | Value |
 | --- | --- |
-| IP-osoite | `192.168.1.100` |
-| Aliverkon peite | `255.255.255.0` |
-| Oletusyhdyskäytävä | `192.168.1.1` |
-| HTTPS-portti | `443` |
+| IP address | `192.168.1.100` |
+| Subnet mask | `255.255.255.0` |
+| Default gateway | `192.168.1.1` |
+| HTTPS port | `443` |
 
-Varmista, että tallennin on kytketty Keeneticin lähiverkkoon ja sen HTTPS-hallinta toimii paikallisesti.
+Make sure that the NVR is connected to the Keenetic local network and that its HTTPS management interface is accessible locally.
 
-## 4. Inventoryn määrittäminen
+## 4. Configure the Inventory
 
-Muokkaa projektin `hosts.ini`-tiedostoa. Seuraava on esimerkki:
+Edit the `hosts.ini` file in the project directory. The following is an example:
 
 ```ini
 [VPS]
@@ -145,21 +145,21 @@ Client ansible_connection=local
 Keenetic ansible_host=192.168.1.1 ansible_user=admin
 ```
 
-Säilytä nykyisen inventoryn toimiva ryhmittely, jos se poikkeaa esimerkistä. Hostien nimien `VPS`, `Client` ja `Keenetic` täytyy vastata playbookin kohteita ja `hostvars`-viittauksia.
+Keep your existing inventory grouping if it differs from this example and already works. The host names `VPS`, `Client`, and `Keenetic` must match the playbook targets and the `hostvars` references.
 
-Tarkista inventoryn rakenne:
+Verify the inventory structure:
 
 ```bash
 ansible-inventory --graph
 ```
 
-Keenetic ei tarvitse Pythonia, sillä sen konfigurointiin käytetään Ansiblen `raw`-moduulia. Keeneticin play-lohkossa käytetään asetuksia `gather_facts: false` ja `become: false`.
+Python is not required on Keenetic because the router is configured using Ansible's `raw` module. The Keenetic play uses `gather_facts: false` and `become: false`.
 
-## 5. Muuttujien määrittäminen
+## 5. Configure the Variables
 
-Projektin yhteiset konfiguraatiomuuttujat sijaitsevat tiedostossa `group_vars/all.yml`.
+The shared configuration variables are stored in `group_vars/all.yml`.
 
-Tarkista ainakin seuraavat asetukset ennen playbookin suorittamista:
+Review at least the following settings before running the playbook:
 
 ```yaml
 # WireGuard network
@@ -186,9 +186,9 @@ nvr_ip: 192.168.1.100
 nvr_port: 443
 ```
 
-> `203.0.113.10` on dokumentaatioon varattu esimerkkiosoite. Korvaa se VPS:n todellisella julkisella IP-osoitteella sekä inventoryssa että muuttujatiedostossa. Yllä on vain ote muuttujatiedostosta: säilytä myös muut projektin tarvitsemat muuttujat, komentopohjat ja regex-lausekkeet.
+> `203.0.113.10` is an example IP address reserved for documentation. Replace it with the actual public IP address of your VPS in both the inventory and the variable file. The example above is only an excerpt of the variable file: retain the other variables, command definitions, and regular expressions required by the project.
 
-WireGuard-avaimet luodaan automaattisesti. Julkisten avainten viittaukset määritellään samassa muuttujatiedostossa:
+WireGuard keys are generated automatically. References to the public keys are defined in the same variable file:
 
 ```yaml
 wireguard_vps_public_key: "{{ hostvars['VPS'].wireguard_public_key }}"
@@ -196,88 +196,88 @@ wireguard_client_public_key: "{{ hostvars['Client'].wireguard_public_key }}"
 wireguard_keenetic_public_key: "{{ hostvars['Keenetic'].wireguard_public_key }}"
 ```
 
-Avaimet luetaan host-kohtaisiin Ansible-facteihin playbookin ajon aikana. Avaimia ei tarvitse syöttää manuaalisesti.
+The keys are loaded into host-specific Ansible facts during playbook execution. There is no need to enter the keys manually.
 
-## 6. Playbookin suorittaminen
+## 6. Run the Playbook
 
-Ennen ensimmäistä ajoa varmista, ettei Debianilla tai Fedoralla ole aikaisemmin manuaalisesti käynnistettyä `wg0`-liitäntää, joka estäisi systemd-palvelun käynnistymisen. Älä pysäytä käytössä olevaa VPN-yhteyttä, jos se on ainoa hallintareittisi.
+Before the first run, make sure that neither Debian nor Fedora has an existing, manually started `wg0` interface that would prevent the systemd service from starting. Do not stop an active VPN connection if it is your only management path.
 
-Tarkista playbookin syntaksi:
+Check the playbook syntax:
 
 ```bash
 ansible-playbook site.yml --syntax-check
 ```
 
-Suorita koko playbook Fedoralla:
+Run the complete playbook on Fedora:
 
 ```bash
 ansible-playbook site.yml -k -K
 ```
 
-- `-k` (`--ask-pass`): kysyy SSH-salasanan Keeneticille.
-- `-K` (`--ask-become-pass`): kysyy sudo-salasanan Fedoralle.
+- `-k` (`--ask-pass`): prompts for the Keenetic SSH password.
+- `-K` (`--ask-become-pass`): prompts for the Fedora sudo password.
 
-VPS:lle käytetään SSH-avainta ja projektin mukaisesti salasanatonta sudoa. Jos `ask_pass` ja `become_ask_pass` on jo asetettu `ansible.cfg`-tiedostossa, riittää myös:
+The VPS uses SSH key authentication and passwordless sudo, as configured in this project. If `ask_pass` and `become_ask_pass` are already enabled in `ansible.cfg`, the following command is sufficient:
 
 ```bash
 ansible-playbook site.yml
 ```
 
-Playbookin suoritusjärjestys:
+The playbook runs in the following order:
 
-1. Debian: WireGuard-paketit, IP forwarding, UFW-säännöt ja avainten luominen.
-2. Fedora: WireGuard-paketit ja avainten luominen.
-3. Keenetic: WireGuard-liitäntä, avain, palomuuri, peer ja aktivointi.
-4. Debian: `wg0.conf`-tiedosto ja WireGuard-palvelu.
-5. Fedora: `wg0.conf`-tiedosto ja WireGuard-palvelu.
+1. **Debian:** install WireGuard packages, configure IP forwarding and UFW rules, and generate keys.
+2. **Fedora:** install WireGuard packages and generate keys.
+3. **Keenetic:** configure the WireGuard interface, retrieve its public key, configure the firewall and peer, and activate the interface.
+4. **Debian:** create `wg0.conf` and start the WireGuard service.
+5. **Fedora:** create `wg0.conf` and start the WireGuard service.
 
-Koko playbook tulee suorittaa, koska laitteiden konfiguraatiot tarvitsevat samalla ajokerralla muodostetut Ansible-factit. Pelkkä `--limit Keenetic` ei riitä peer-konfiguraatioon ilman VPS:n avainta.
+Run the complete playbook because the device configurations depend on Ansible facts generated during the same execution. Running with `--limit Keenetic` alone is not sufficient to configure the peer without the VPS public key.
 
-## 7. Yhteyden tarkistaminen
+## 7. Verify the VPN Connection
 
-Tarkista Fedoralla ja VPS:llä WireGuardin tila:
+Check the WireGuard status on Fedora and the VPS:
 
 ```bash
 sudo wg show
 sudo systemctl is-active wg-quick@wg0
 ```
 
-VPS:llä pitäisi näkyä kaksi peeriä (Fedora ja Keenetic) sekä onnistuneet handshaket. Fedoralla pitäisi näkyä yksi peer (VPS).
+The VPS should display two peers (Fedora and Keenetic) with successful handshakes. Fedora should display one peer (the VPS).
 
-Tarkista Fedoralta yhteys VPS:n VPN-osoitteeseen ja reitti NVR:lle:
+From Fedora, verify connectivity to the VPS VPN address and the route to the NVR:
 
 ```bash
 ping -c 4 10.77.0.1
 ip route get 192.168.1.100
 ```
 
-Tallentimen reitin pitäisi kulkea `wg0`-liitännän kautta. Tarkista myös Keeneticin tunnelin tila lähiverkosta:
+The route to the NVR should use the `wg0` interface. Also check the status of the Keenetic tunnel from the local network:
 
 ```bash
 ssh admin@192.168.1.1 'show interface Wireguard0'
 ```
 
-Toimivassa tunnelissa odotetaan arvoja `link: up`, `connected: yes` ja `online: yes`.
+A working tunnel is expected to report `link: up`, `connected: yes`, and `online: yes`.
 
-Testaa NVR:n HTTPS-hallintayhteys:
+Test the NVR HTTPS management connection:
 
 ```bash
 curl -vk --connect-timeout 5 https://192.168.1.100
 ```
 
-`-k` ohittaa TLS-varmenteen tarkistuksen vain tätä vianetsintätestiä varten. Käytä luotettua varmennetta varsinaisessa käytössä.
+The `-k` option disables TLS certificate verification for this troubleshooting test only. Use a trusted certificate for normal operation.
 
-Jos yhteys toimii, voit avata tallentimen hallintaliittymän selaimella osoitteessa `https://192.168.1.100`. Palomuurin vuoksi ping tallentimelle tai Keeneticin VPN-osoitteeseen ei välttämättä vastaa, vaikka HTTPS-yhteys toimisi.
+If the connection works, open the NVR management interface in a web browser at `https://192.168.1.100`. Due to the firewall rules, the NVR or the Keenetic VPN address may not respond to ping even when HTTPS access works correctly.
 
-## 8. Idempotenssin testaaminen
+## 8. Test Idempotency
 
-Suorita sama playbook uudelleen muuttamatta asetuksia:
+Run the same playbook again without changing any settings:
 
 ```bash
 ansible-playbook site.yml -k -K
 ```
 
-Odotettu lopputulos:
+Expected result:
 
 ```text
 PLAY RECAP
@@ -286,11 +286,11 @@ Keenetic : changed=0  unreachable=0  failed=0
 VPS      : changed=0  unreachable=0  failed=0
 ```
 
-Linux-rooleissa Ansible-moduulit tunnistavat tiedosto- ja palvelumuutokset automaattisesti. Keeneticillä running-config luetaan ennen ja jälkeen konfiguroinnin. Muuttuvat metatietorivit (`Agent` ja `Last change`) suodatetaan vertailusta. Handler tallentaa reitittimen konfiguraation muutoksen havaittuaan.
+In the Linux roles, Ansible modules automatically detect file and service changes. On Keenetic, the running configuration is read before and after configuration commands are executed. Volatile metadata lines (`Agent` and `Last change`) are excluded from the comparison. A handler saves the router configuration when a change is detected.
 
-`changed=0` tarkoittaa, ettei hallittu konfiguraatio muuttunut. Keeneticin CLI-komentoja voidaan silti suorittaa uudelleen. Tunnelin toiminnallinen tila on siksi tarkistettava erikseen. `--check` ei simuloi Keeneticin konfigurointia eikä kaikkia avaimista riippuvia vaiheita.
+`changed=0` means that the managed configuration did not change. Keenetic CLI commands may still be executed again, so the operational state of the tunnel must be verified separately. Check mode (`--check`) does not simulate Keenetic configuration or all stages that depend on generated keys.
 
-## Projektin rakenne
+## Project Structure
 
 ```text
 wg-ansible/
@@ -319,16 +319,16 @@ wg-ansible/
 └── LICENSE
 ```
 
-Linux-roolit noudattavat package–file–service-mallia. Keenetic-rooli käyttää CLI-komentoja ja konfiguraation vertailua muutosten tunnistamiseen.
+The Linux roles follow the package–file–service configuration management pattern. The Keenetic role uses CLI commands and configuration comparison to detect changes.
 
-## Tietoturva ja rajoitukset
+## Security and Limitations
 
-- WireGuardin yksityiset avaimet ja salasana-arvot eivät kuulu Git-repositorioon.
-- Linuxin avain- ja konfiguraatiotiedostot suojataan tiedosto-oikeuksilla `0600`. Salaisuuksia käsittelevissä taskeissa käytetään `no_log: true` -asetusta.
-- VPS:n UFW sallii reititetyn liikenteen huoltokoneelta NVR:n IP-osoitteeseen. Keeneticin ACL rajaa tallentimen huoltoyhteyden TCP-porttiin 443.
-- Nykyinen toteutus on tarkoitettu yhdelle huoltokoneelle ja yhdelle asiakaskohteelle. Olemassa olevien ylimääräisten peerien tai palomuurisääntöjen poistamista ei ole automatisoitu.
-- Playbookin onnistunut suoritus ei yksinään todista VPN-yhteyden tai palomuurin toimivuutta. Koko yhteysketju ja käyttöoikeusrajaukset on testattava ennen tuotantokäyttöä.
+- WireGuard private keys and passwords must not be committed to the Git repository.
+- Linux key and configuration files are protected with `0600` file permissions. Tasks handling secrets use `no_log: true`.
+- UFW on the VPS allows forwarded traffic from the maintenance workstation to the NVR IP address. The Keenetic ACL restricts remote maintenance access to TCP port 443 on the NVR.
+- The current implementation is designed for one maintenance workstation and one customer site. Removal of existing, unnecessary peers or firewall rules has not been automated.
+- Successful playbook execution alone does not prove that the VPN connection or firewall works as intended. End-to-end connectivity and access restrictions must be tested before production use.
 
-## Lisenssi
+## License
 
-Projektin lisenssiehdot löytyvät [LICENSE](LICENSE)-tiedostosta.
+See the [LICENSE](LICENSE) file for the licensing terms of this project.

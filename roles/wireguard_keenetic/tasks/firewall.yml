@@ -1,0 +1,46 @@
+- name: Read configuration before firewall changes
+  raw: show running-config
+  register: keenetic_firewall_before
+  changed_when: false
+  no_log: true
+
+- name: Create access list
+  raw: "access-list {{ keenetic_acl_name }}"
+  changed_when: false
+
+- name: Configure firewall rule
+  raw: >-
+    access-list {{ keenetic_acl_name }}
+    permit tcp
+    {{ maintenance_ip }} 255.255.255.255
+    {{ nvr_ip }} 255.255.255.255
+    port eq {{ nvr_port }}
+  register: keenetic_acl_result
+  changed_when: false
+  failed_when: >
+    keenetic_acl_result.rc != 0 and
+    'a duplicate was found for the rule being set.'
+    not in (keenetic_acl_result.stdout | default(''))
+
+- name: Bind access list to WireGuard interface
+  raw: >-
+    interface {{ keenetic_wg_interface }}
+    ip access-group {{ keenetic_acl_name }} in
+  changed_when: false
+
+- name: Read configuration after firewall changes
+  raw: show running-config
+  register: keenetic_firewall_after
+  changed_when: false
+  no_log: true
+
+- name: Compare firewall configuration
+  debug:
+    msg: "Firewall configuration comparison completed"
+  changed_when: >
+    (keenetic_firewall_before.stdout_lines
+    | reject('match', keenetic_metadata_pattern) | list)
+    !=
+    (keenetic_firewall_after.stdout_lines
+    | reject('match', keenetic_metadata_pattern) | list)
+  notify: Save Keenetic configuration

@@ -9,7 +9,7 @@ wireguard_client_ip: 10.77.0.2
 wireguard_keenetic_ip: 10.77.0.3
 
 # WireGuard server
-wireguard_endpoint_ip: 85.9.223.13
+wireguard_endpoint_ip:
 wireguard_port: 51820
 
 # Keenetic interface

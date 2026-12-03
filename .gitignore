@@ -1,0 +1,18 @@
+# Private keys and credentials
+*.key
+*.pem
+*.conf
+.vault_pass
+vault_password.txt
+.env
+
+# Temporary files
+*.retry
+*.bak
+
+# Router configuration exports
+*startup-config*
+*running-config*
+
+# Host-specific variables
+host_vars/

@@ -1,0 +1,48 @@
+- name: Verify VPS public key is available
+  assert:
+    that:
+      - wireguard_vps_public_key is defined
+    fail_msg: "VPS public key is not available"
+
+- name: Read configuration before peer changes
+  raw: show running-config
+  register: keenetic_peer_before
+  changed_when: false
+  no_log: true
+
+- name: Create WireGuard peer
+  raw: "{{ keenetic_wg_peer_command }}"
+  changed_when: false
+
+- name: Configure WireGuard peer
+  raw: "{{ keenetic_wg_peer_command }} {{ item }}"
+  loop:
+    - "endpoint {{ keenetic_wg_endpoint }}"
+    - "keepalive-interval {{ keenetic_wg_keepalive }}"
+  changed_when: false
+
+- name: Configure allowed IPs
+  raw: "{{ keenetic_wg_peer_command }} allow-ips {{ item }} 255.255.255.255"
+  loop: "{{ keenetic_wg_allowed_ips }}"
+  changed_when: false
+
+- name: Enable WireGuard peer
+  raw: "{{ keenetic_wg_peer_command }} connect"
+  changed_when: false
+
+- name: Read configuration after peer changes
+  raw: show running-config
+  register: keenetic_peer_after
+  changed_when: false
+  no_log: true
+
+- name: Compare peer configuration
+  debug:
+    msg: "WireGuard peer configuration comparison completed"
+  changed_when: >
+    (keenetic_peer_before.stdout_lines
+    | reject('match', keenetic_metadata_pattern) | list)
+    !=
+    (keenetic_peer_after.stdout_lines
+    | reject('match', keenetic_metadata_pattern) | list)
+  notify: Save Keenetic configuration

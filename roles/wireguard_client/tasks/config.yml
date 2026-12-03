@@ -1,0 +1,23 @@
+- copy:
+    dest: "/etc/wireguard/wg0.conf"
+    content: |
+      [Interface]
+      PrivateKey = {{ wireguard_private_key }}
+      Address = {{ wireguard_client_ip }}/32
+
+      [Peer]
+      PublicKey = {{ wireguard_vps_public_key }}
+      Endpoint = {{ wireguard_endpoint_ip }}:{{ wireguard_port }}
+      AllowedIPs = {{ wireguard_vps_ip }}/32, {{ wireguard_keenetic_ip }}/32, {{ nvr_ip }}/32
+      PersistentKeepalive = {{ wg_keepalive }}
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  diff: false
+  notify: Restart WireGuard client
+
+- service:
+    name: "wg-quick@wg0"
+    state: started
+    enabled: true

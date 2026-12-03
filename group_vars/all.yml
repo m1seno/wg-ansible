@@ -21,7 +21,7 @@ keenetic_wg_adjust_mss: pmtu
 
 # Keenetic peer
 keenetic_wg_endpoint: "{{ wireguard_endpoint_ip }}:{{ wireguard_port }}"
-keenetic_wg_keepalive: 25
+wg_keepalive: 25
 
 keenetic_wg_allowed_ips:
   - "{{ wireguard_vps_ip }}"

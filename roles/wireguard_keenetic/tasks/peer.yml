@@ -18,7 +18,7 @@
   raw: "{{ keenetic_wg_peer_command }} {{ item }}"
   loop:
     - "endpoint {{ keenetic_wg_endpoint }}"
-    - "keepalive-interval {{ keenetic_wg_keepalive }}"
+    - "keepalive-interval {{ wg_keepalive }}"
   changed_when: false
 
 - name: Configure allowed IPs

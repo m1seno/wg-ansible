@@ -28,3 +28,14 @@
         name: wireguard_server
         tasks_from: config.yml
       when: not ansible_check_mode
+
+- name: Configure WireGuard client configuration
+  hosts: vpn_client
+  become: true
+  gather_facts: false
+
+  tasks:
+    - import_role:
+        name: wireguard_client
+        tasks_from: config.yml
+      when: not ansible_check_mode
